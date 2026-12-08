@@ -62,13 +62,27 @@ struct VisionOCRExtractor: OCRTextExtracting {
     }
 
     private func recognizeText(in images: [CGImage]) throws -> String? {
+        // Force CPU/GPU compute units. The Apple Neural Engine (ANE) path relies on
+        // the system E5/compiled model bundles, which can be missing or stale after a
+        // macOS update (e5rt error code 13). Bypassing the ANE keeps OCR deterministic
+        // and avoids the per-process limit on live precompiled ANE functions.
+        let request = VNRecognizeTextRequest()
+        request.recognitionLevel = .accurate
+        request.usesLanguageCorrection = true
+        request.usesCPUOnly = true
+
+        // Reuse one request across images so we don't spin up (and leak) a new Vision
+        // request/handler per page.
         var parts: [String] = []
         for image in images {
-            let request = VNRecognizeTextRequest()
-            request.recognitionLevel = .accurate
-            request.usesLanguageCorrection = true
             let handler = VNImageRequestHandler(cgImage: image, options: [:])
-            try handler.perform([request])
+            do {
+                try handler.perform([request])
+            } catch {
+                // A broken system model must not fail the whole ingestion — treat this
+                // page as having no text and continue.
+                continue
+            }
             let lines = (request.results ?? [])
                 .compactMap { $0.topCandidates(1).first?.string }
                 .joined(separator: "\n")

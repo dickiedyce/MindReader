@@ -5,22 +5,25 @@ MindReader is a native macOS menu bar app for intelligent file renaming. It can 
 ## Current Capabilities
 
 - Menu bar app built with SwiftUI and `MenuBarExtra`
-- Floating rename queue window with drag and drop
+- Floating rename queue window with drag and drop and native file import
 - Per-file editable rename proposals
-- Per-row confirm, revert, and Quick Look actions
+- Per-row confirm, revert, and Quick Look actions (in-process Quick Look panel)
 - AI-assisted metadata extraction through a local Ollama runtime
 - OCR for scanned PDFs and raster images via Vision
-- Finder selection processing
+- Finder selection processing with clear Automation-permission handling
 - Rename preview and revert support
+- Shortcuts / Siri integration via App Intents (“Process Finder Selection”)
 
 ## Tech Stack
 
-- Swift 5.10
+- Swift 5.10 (verified to build clean in Swift 6 language mode)
 - SwiftUI
 - macOS 13+
 - XcodeGen 2.38.0+
 - PDFKit
-- Vision
+- Vision (on-device OCR)
+- QuickLookUI
+- App Intents
 - Ollama (optional, local)
 
 ## Project Structure

@@ -24,11 +24,11 @@ final class RenameQueueWindowController: NSWindowController {
             let hostingController = NSHostingController(rootView: rootView)
 
             let queueWindow = NSPanel(contentViewController: hostingController)
-            queueWindow.title = "MindReader Rename Queue"
+            queueWindow.title = "Rename Queue"
             queueWindow.styleMask.insert(.titled)
             queueWindow.styleMask.insert(.closable)
             queueWindow.styleMask.insert(.resizable)
-            queueWindow.styleMask.insert(.miniaturizable)
+            // Per HIG (Panels): avoid a minimize button on a panel.
             queueWindow.isFloatingPanel = true
             queueWindow.hidesOnDeactivate = false
             queueWindow.level = .statusBar

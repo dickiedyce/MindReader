@@ -1,11 +1,15 @@
 import AppKit
 import SwiftUI
+import KeyboardShortcuts
+import HouseStyle
 
 struct PreferencesView: View {
-    enum Tab: String, CaseIterable, Hashable {
+    enum Tab: String, SettingsPane {
         case general
         case aiModel
         case privacy
+
+        var id: Tab { self }
 
         var title: String {
             switch self {
@@ -27,139 +31,110 @@ struct PreferencesView: View {
     @ObservedObject var appSettingsStore: AppSettingsStore
     @ObservedObject var aiModelStore: AIModelStore
     @StateObject private var finderPermission = FinderAutomationPermission()
-    @State private var selectedTab: Tab = .general
 
     var body: some View {
-        VStack(spacing: 0) {
-            tabHeader
-            Divider()
-            tabContent
-                .padding(16)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        SettingsContainer(initialPane: Tab.general) { pane in
+            switch pane {
+            case .general:
+                generalTab
+            case .aiModel:
+                aiModelTab
+            case .privacy:
+                privacyTab
+            }
         }
-        .frame(minWidth: 620, minHeight: 420)
+        .onAppear { finderPermission.refresh() }
     }
 
-    private var tabHeader: some View {
-        HStack(alignment: .top, spacing: 24) {
-            ForEach(Tab.allCases, id: \.self) { tab in
-                Button {
-                    selectedTab = tab
-                } label: {
-                    VStack(spacing: 6) {
-                        Image(systemName: tab.symbolName)
-                            .font(.title3)
-                        Text(tab.title)
-                            .font(.caption)
+    // MARK: - General
+
+    @ViewBuilder
+    private var generalTab: some View {
+        SettingsCard(title: "Output Folder", subtitle: "Where renamed files are moved") {
+            FolderPicker(
+                "Destination",
+                caption: "Leave empty to rename files in place.",
+                path: Binding(
+                    get: { appSettingsStore.settings.outputDirectoryPath },
+                    set: { newValue in
+                        appSettingsStore.update { $0.outputDirectoryPath = newValue }
                     }
-                    .frame(maxWidth: .infinity)
-                    .foregroundStyle(selectedTab == tab ? Color.accentColor : .secondary)
+                )
+            )
+        }
+
+        SettingsCard(title: "Finder Integration", subtitle: "Add searchable metadata to renamed files") {
+            ToggleField(
+                "Apply Finder tags",
+                caption: "Adds the generated date, entity, and description as Finder tags on each renamed file, so you can find it later from Finder’s Tags sidebar.",
+                isOn: Binding(
+                    get: { appSettingsStore.settings.enableFinderTags },
+                    set: { value in appSettingsStore.update { $0.enableFinderTags = value } }
+                )
+            )
+            ToggleField(
+                "Apply Finder comments",
+                caption: "Writes the proposed metadata into the file’s Finder Comments field (visible in Get Info), keeping the original text available for reference.",
+                isOn: Binding(
+                    get: { appSettingsStore.settings.enableFinderComments },
+                    set: { value in appSettingsStore.update { $0.enableFinderComments = value } }
+                )
+            )
+        }
+
+        SettingsCard(title: "Global Keyboard Shortcuts", subtitle: "Work even when the menu is closed") {
+            ShortcutRow("Process Finder selection", recorder: AnyView(
+                KeyboardShortcuts.Recorder("", name: .processSelectedFiles)
+            ))
+            ShortcutRow("Stop processing", recorder: AnyView(
+                KeyboardShortcuts.Recorder("", name: .stopProcessing)
+            ))
+        }
+    }
+
+    // MARK: - AI Model
+
+    @ViewBuilder
+    private var aiModelTab: some View {
+        SettingsCard(title: "Model Selection", subtitle: "Choose the local model used for naming") {
+            ForEach(ModelCatalog.all) { model in
+                Button {
+                    aiModelStore.selectedModel = model
+                } label: {
+                    HStack(spacing: 10) {
+                        Image(systemName: aiModelStore.selectedModel == model
+                              ? "largecircle.fill.circle"
+                              : "circle")
+                        VStack(alignment: .leading, spacing: HouseStyle.titleSubtitleSpacing) {
+                            Text(model.displayName)
+                                .font(HouseStyle.rowLabelFont)
+                            Text(model.ramHint)
+                                .font(HouseStyle.captionFont)
+                                .foregroundStyle(.secondary)
+                        }
+                        Spacer(minLength: 0)
+                    }
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
             }
         }
-        .padding(.horizontal, 20)
-        .padding(.vertical, 12)
-    }
 
-    @ViewBuilder
-    private var tabContent: some View {
-        switch selectedTab {
-        case .general:
-            generalTab
-        case .aiModel:
-            aiModelTab
-        case .privacy:
-            privacyTab
-        }
-    }
-
-    private var generalTab: some View {
-        Form {
-            TextField(
-                "Output folder path",
-                text: Binding(
-                    get: { appSettingsStore.settings.outputDirectoryPath ?? "" },
-                    set: { newValue in
-                        appSettingsStore.update { settings in
-                            settings.outputDirectoryPath = newValue.isEmpty ? nil : newValue
-                        }
-                    }
-                )
-            )
-            Toggle("Apply Finder tags", isOn: Binding(
-                get: { appSettingsStore.settings.enableFinderTags },
-                set: { value in
-                    appSettingsStore.update { settings in
-                        settings.enableFinderTags = value
-                    }
-                }
-            ))
-            Toggle("Apply Finder comments", isOn: Binding(
-                get: { appSettingsStore.settings.enableFinderComments },
-                set: { value in
-                    appSettingsStore.update { settings in
-                        settings.enableFinderComments = value
-                    }
-                }
-            ))
-            Text("Shortcut: \(ShortcutNames.processSelectedFiles)")
-                .foregroundStyle(.secondary)
-        }
-        .formStyle(.grouped)
-    }
-
-    private var aiModelTab: some View {
-        VStack(alignment: .leading, spacing: 20) {
-            // Model Selection
-            VStack(alignment: .leading, spacing: 8) {
-                Text("Model Selection")
-                    .font(.headline)
-                ForEach(ModelCatalog.all) { model in
-                    Button {
-                        aiModelStore.selectedModel = model
-                    } label: {
-                        HStack(spacing: 10) {
-                            Image(systemName: aiModelStore.selectedModel == model
-                                  ? "largecircle.fill.circle"
-                                  : "circle")
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(model.displayName)
-                                Text(model.ramHint)
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                            }
-                        }
-                    }
-                    .buttonStyle(.plain)
-                }
-            }
-
-            Divider()
-
-            // Model Status
-            VStack(alignment: .leading, spacing: 8) {
-                Text("Model Status")
-                    .font(.headline)
-                HStack {
+        SettingsCard(title: "Model Status", subtitle: "Load and manage the selected model") {
+            SettingsRow("Status") {
+                HStack(spacing: 6) {
                     lifecycleStatusView
                     Spacer()
                     lifecycleActionButton
                 }
             }
+        }
 
-            Divider()
-
-            // About
-            VStack(alignment: .leading, spacing: 4) {
-                Text("About")
-                    .font(.headline)
-                Text("All AI processing happens on-device. No file content is sent to external servers.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-
-            Spacer()
+        SettingsCard(title: "About", subtitle: nil) {
+            SettingsText(
+                "On-device processing",
+                caption: "All AI processing happens on-device. No file content is sent to external servers."
+            )
         }
     }
 
@@ -168,6 +143,7 @@ struct PreferencesView: View {
         switch aiModelStore.lifecycleState {
         case .idle:
             Text("No model loaded")
+                .font(HouseStyle.captionFont)
                 .foregroundStyle(.secondary)
         case .downloading(let progress):
             ProgressView(value: progress)
@@ -177,6 +153,7 @@ struct PreferencesView: View {
                 ProgressView()
                     .controlSize(.small)
                 Text("Loading...")
+                    .font(HouseStyle.captionFont)
                     .foregroundStyle(.secondary)
             }
         case .ready:
@@ -206,53 +183,42 @@ struct PreferencesView: View {
         }
     }
 
+    // MARK: - Privacy
+
+    @ViewBuilder
     private var privacyTab: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            permissionRow(
-                title: "Finder Automation",
-                status: finderPermissionStatusLabel,
-                canRequest: finderPermission.status == .notDetermined || finderPermission.status == .unknown
+        SettingsCard(title: "Permissions", subtitle: "Grant access so MindReader can read your Finder selection") {
+            SettingsRow(
+                "Finder Automation",
+                caption: finderPermissionStatusLabel
             ) {
-                finderPermission.request()
-            }
-
-            Button("Open Privacy & Security Settings") {
-                guard let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Automation") else {
-                    return
+                if finderPermission.status == .notDetermined || finderPermission.status == .unknown {
+                    Button("Request Access") { finderPermission.request() }
+                } else {
+                    Button("Open Privacy & Security Settings") {
+                        guard let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Automation") else {
+                            return
+                        }
+                        NSWorkspace.shared.open(url)
+                    }
                 }
-                NSWorkspace.shared.open(url)
             }
-
-            Text("MindReader processes files locally by default. No file content is sent remotely unless explicitly configured.")
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-
-            Spacer()
         }
-        .onAppear { finderPermission.refresh() }
+
+        SettingsCard(title: "Data Privacy", subtitle: "Local-first by default") {
+            SettingsText(
+                "Local processing",
+                caption: "MindReader processes files locally by default. No file content is sent remotely unless explicitly configured."
+            )
+        }
     }
 
     private var finderPermissionStatusLabel: String {
         switch finderPermission.status {
-        case .unknown:       return "Checking..."
-        case .notDetermined: return "Not Requested"
-        case .granted:       return "Access Granted"
-        case .denied:        return "Access Denied"
-        }
-    }
-
-    private func permissionRow(title: String, status: String, canRequest: Bool, action: @escaping () -> Void) -> some View {
-        HStack {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(title)
-                Text(status)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-            Spacer()
-            if canRequest {
-                Button("Request Access", action: action)
-            }
+        case .unknown:       return "Checking…"
+        case .notDetermined: return "Not requested"
+        case .granted:       return "Access granted"
+        case .denied:        return "Access denied"
         }
     }
 }

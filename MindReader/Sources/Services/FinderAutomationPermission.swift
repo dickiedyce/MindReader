@@ -39,6 +39,10 @@ final class FinderAutomationPermission: ObservableObject {
             status = .granted
         case OSStatus(errAEEventNotPermitted):
             status = .denied
+        case OSStatus(errAEEventWouldRequireUserConsent):
+            // Ask path was used but consent is still pending (e.g. prompt
+            // dismissed). Treat as not-yet-determined so the UI can re-request.
+            status = .notDetermined
         default:
             status = .notDetermined
         }

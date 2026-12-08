@@ -1,6 +1,5 @@
 import AppKit
 import Foundation
-import UniformTypeIdentifiers
 
 enum RenameQueueLineStatus: Equatable {
     case processing
@@ -44,56 +43,6 @@ final class RenameQueueViewModel: ObservableObject {
         self.executionEngine = executionEngine
         self.aiModelStore = aiModelStore
         self.aiMetadataExtractor = aiMetadataExtractor
-    }
-
-    func handleDrop(providers: [NSItemProvider]) {
-        let typeID = UTType.fileURL.identifier
-        let lock = NSLock()
-        var urls: [URL] = []
-        let group = DispatchGroup()
-
-        for provider in providers where provider.hasItemConformingToTypeIdentifier(typeID) {
-            group.enter()
-            provider.loadItem(forTypeIdentifier: typeID, options: nil) { item, _ in
-                defer { group.leave() }
-
-                let decodedURL: URL?
-                if let data = item as? Data {
-                    decodedURL = URL(dataRepresentation: data, relativeTo: nil)
-                } else if let url = item as? URL {
-                    decodedURL = url
-                } else if let str = item as? String {
-                    decodedURL = URL(string: str)
-                } else {
-                    decodedURL = nil
-                }
-
-                if let url = decodedURL, url.isFileURL {
-                    lock.lock()
-                    urls.append(url)
-                    lock.unlock()
-                }
-            }
-        }
-
-        group.notify(queue: .main) {
-            Task { @MainActor [weak self] in
-                await self?.enqueueDroppedFiles(urls)
-            }
-        }
-    }
-
-    func pickFiles() {
-        let panel = NSOpenPanel()
-        panel.allowsMultipleSelection = true
-        panel.canChooseDirectories = false
-        panel.canChooseFiles = true
-        panel.title = "Choose files to rename"
-        if panel.runModal() == .OK {
-            Task { @MainActor [weak self] in
-                await self?.enqueueDroppedFiles(panel.urls)
-            }
-        }
     }
 
     func enqueueDroppedFiles(_ urls: [URL]) async {
@@ -163,12 +112,7 @@ final class RenameQueueViewModel: ObservableObject {
         guard let line = lines.first(where: { $0.id == id }) else { return }
         let targetURL = line.lastRecord?.renamedURL ?? line.originalURL
 
-        let task = Process()
-        task.executableURL = URL(fileURLWithPath: "/usr/bin/qlmanage")
-        task.arguments = ["-p", targetURL.path]
-        task.standardOutput = nil
-        task.standardError = nil
-        try? task.run()
+        QuickLookPreviewController.shared.preview(urls: [targetURL])
     }
 
     func confirmRename(id: UUID) async {

@@ -2,7 +2,7 @@ import Foundation
 
 // MARK: - Protocol
 
-protocol AIMetadataExtracting {
+protocol AIMetadataExtracting: Sendable {
     func extract(text: String, fileURL: URL) async throws -> RenameMetadata
 }
 

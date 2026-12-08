@@ -8,6 +8,7 @@ protocol FinderSelectionProviding {
 enum FinderSelectionError: Error {
     case appleScriptFailed
     case invalidResult
+    case automationDenied
 }
 
 struct FinderSelectionProvider: FinderSelectionProviding {
@@ -29,7 +30,16 @@ struct FinderSelectionProvider: FinderSelectionProviding {
         }
 
         let output = script.executeAndReturnError(&errorInfo)
-        if errorInfo != nil {
+        if let errorInfo {
+            // On macOS 27 a denied Automation permission surfaces here as an
+            // AppleScript error (errAEEventNotPermitted / -1743) rather than a
+            // thrown NSAppleScript compile error. Surface it distinctly so the
+            // UI can point the user at System Settings > Privacy & Security >
+            // Automation instead of showing a generic failure.
+            let number = errorInfo[NSAppleScript.errorNumber] as? Int
+            if number == Int(errAEEventNotPermitted) {
+                throw FinderSelectionError.automationDenied
+            }
             throw FinderSelectionError.appleScriptFailed
         }
 

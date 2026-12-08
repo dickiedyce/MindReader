@@ -19,12 +19,13 @@ final class PreferencesWindowController: NSWindowController {
             let hostingController = NSHostingController(rootView: rootView)
 
             let preferencesWindow = NSWindow(contentViewController: hostingController)
-            preferencesWindow.title = "MindReader Preferences"
+            preferencesWindow.title = "MindReader Settings"
             preferencesWindow.styleMask.insert(.titled)
             preferencesWindow.styleMask.insert(.closable)
-            preferencesWindow.styleMask.insert(.miniaturizable)
-            preferencesWindow.styleMask.insert(.resizable)
+            // Floating preferences window: fixed size, not resizable.
+            preferencesWindow.styleMask.remove(.resizable)
             preferencesWindow.isReleasedWhenClosed = false
+            preferencesWindow.setContentSize(NSSize(width: 620, height: 460))
             preferencesWindow.center()
 
             self.window = preferencesWindow

@@ -81,7 +81,7 @@ final class OllamaMetadataExtractorTests: XCTestCase {
 
 // MARK: - Stubs (reuse URLSessionProtocol from OllamaServiceTests scope via @testable)
 
-private final class StubURLSession: URLSessionProtocol {
+private final class StubURLSession: URLSessionProtocol, @unchecked Sendable {
     private let responseBody: String?
     private let statusCode: Int
     private let error: Error?

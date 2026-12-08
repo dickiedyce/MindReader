@@ -97,7 +97,7 @@ final class OllamaServiceTests: XCTestCase {
 
 // MARK: - Stubs
 
-private final class StubURLSession: URLSessionProtocol {
+private final class StubURLSession: URLSessionProtocol, @unchecked Sendable {
     private let responseBody: String?
     private let statusCode: Int
     private let error: Error?

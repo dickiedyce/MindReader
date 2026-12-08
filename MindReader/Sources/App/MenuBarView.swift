@@ -4,13 +4,9 @@ struct MenuBarView: View {
     @ObservedObject var viewModel: MenuBarViewModel
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        Group {
             Text("MindReader")
-                .font(.headline)
-
             Text(viewModel.statusText)
-                .font(.caption)
-                .foregroundStyle(.secondary)
 
             Divider()
 
@@ -24,27 +20,6 @@ struct MenuBarView: View {
             }
             .disabled(!viewModel.canStopProcessing)
 
-            if !viewModel.lastProposals.isEmpty {
-                Divider()
-                ForEach(viewModel.lastProposals, id: \.originalURL) { proposal in
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(proposal.originalURL.lastPathComponent)
-                            .font(.caption2)
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
-                        HStack(spacing: 3) {
-                            Image(systemName: "arrow.right")
-                                .font(.caption2)
-                                .foregroundStyle(.tertiary)
-                            Text(proposal.proposedFilename)
-                                .font(.caption2)
-                                .lineLimit(2)
-                        }
-                    }
-                    .padding(.vertical, 1)
-                }
-            }
-
             if viewModel.canApplyRenames {
                 Button("Apply \(viewModel.lastProposals.count) Rename(s)") {
                     Task { await viewModel.applyRenames() }
@@ -57,22 +32,32 @@ struct MenuBarView: View {
                 }
             }
 
+            if !viewModel.lastProposals.isEmpty {
+                Divider()
+                Section("Proposed") {
+                    ForEach(viewModel.lastProposals, id: \.originalURL) { proposal in
+                        Text("\(proposal.originalURL.lastPathComponent) → \(proposal.proposedFilename)")
+                    }
+                }
+            }
+
             Divider()
 
             Button("Open Rename Window...") {
                 viewModel.openRenameQueueWindow()
             }
 
-            Button("Preferences...") {
+            Button("Settings…") {
                 viewModel.openPreferences()
             }
+            .keyboardShortcut(",")
 
-            Button("Quit") {
+            Divider()
+
+            Button("Quit MindReader") {
                 NSApplication.shared.terminate(nil)
             }
             .keyboardShortcut("q")
         }
-        .padding(12)
-        .frame(minWidth: 280)
     }
 }

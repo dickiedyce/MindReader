@@ -2,7 +2,7 @@ import Foundation
 
 // MARK: - URLSessionProtocol
 
-protocol URLSessionProtocol {
+protocol URLSessionProtocol: Sendable {
     func data(for request: URLRequest) async throws -> (Data, URLResponse)
     func lines(for request: URLRequest) async throws -> AsyncThrowingStream<String, Error>
 }

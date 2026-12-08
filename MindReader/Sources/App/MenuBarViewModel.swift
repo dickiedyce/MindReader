@@ -67,6 +67,14 @@ final class MenuBarViewModel: ObservableObject {
         processFinderSelection()
     }
 
+    func triggerPrimaryActionFromShortcut() {
+        triggerPrimaryAction()
+    }
+
+    func stopProcessingFromShortcut() {
+        stopProcessing()
+    }
+
     func stopProcessing() {
         currentTask?.cancel()
         currentTask = nil
@@ -160,6 +168,10 @@ final class MenuBarViewModel: ObservableObject {
 
                 self.lastProposals = proposals
                 self.statusText = "Prepared \(proposals.count) rename proposal(s)"
+                self.isProcessing = false
+                self.currentTask = nil
+            } catch FinderSelectionError.automationDenied {
+                self.statusText = "Automation access to Finder is denied — enable it in System Settings › Privacy & Security › Automation"
                 self.isProcessing = false
                 self.currentTask = nil
             } catch {

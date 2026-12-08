@@ -1,4 +1,5 @@
 import SwiftUI
+import KeyboardShortcuts
 
 @main
 struct MindReaderApp: App {
@@ -7,8 +8,22 @@ struct MindReaderApp: App {
 
     init() {
         let store = AppSettingsStore()
+        let viewModel = MenuBarViewModel(appSettingsStore: store)
         _appSettingsStore = StateObject(wrappedValue: store)
-        _viewModel = StateObject(wrappedValue: MenuBarViewModel(appSettingsStore: store))
+        _viewModel = StateObject(wrappedValue: viewModel)
+        IntentBridge.shared.register(viewModel)
+
+        KeyboardShortcuts.onKeyUp(for: .processSelectedFiles) {
+            Task { @MainActor in
+                viewModel.triggerPrimaryActionFromShortcut()
+            }
+        }
+
+        KeyboardShortcuts.onKeyUp(for: .stopProcessing) {
+            Task { @MainActor in
+                viewModel.stopProcessingFromShortcut()
+            }
+        }
     }
 
     var body: some Scene {
@@ -19,6 +34,6 @@ struct MindReaderApp: App {
             MenuBarView(viewModel: viewModel)
                 .task { await viewModel.preloadAIModel() }
         }
-        .menuBarExtraStyle(.window)
+        .menuBarExtraStyle(.menu)
     }
 }

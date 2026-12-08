@@ -11,6 +11,9 @@ build/
 *.xcuserdatad/
 *.xcuserstate
 
+# XcodeGen-generated project (regenerate with `xcodegen generate` from project.yml)
+MindReader.xcodeproj/
+
 # Swift Package Manager
 .build/
 .swiftpm/

@@ -3,6 +3,7 @@ import UniformTypeIdentifiers
 
 struct RenameQueueView: View {
     @ObservedObject var viewModel: RenameQueueViewModel
+    @State private var isImportingFiles = false
     @State private var isDropTarget = false
 
     var body: some View {
@@ -35,7 +36,7 @@ struct RenameQueueView: View {
                     .foregroundStyle(.secondary)
                 Spacer()
                 Button("Add Files...") {
-                    viewModel.pickFiles()
+                    isImportingFiles = true
                 }
             }
 
@@ -50,6 +51,18 @@ struct RenameQueueView: View {
         }
         .padding(14)
         .frame(minWidth: 580, minHeight: 420)
+        .fileImporter(
+            isPresented: $isImportingFiles,
+            allowedContentTypes: [.data, .directory, .item],
+            allowsMultipleSelection: true
+        ) { result in
+            switch result {
+            case .success(let urls):
+                Task { await viewModel.enqueueDroppedFiles(urls) }
+            case .failure:
+                break
+            }
+        }
     }
 
     private var showDropArtwork: Bool {
@@ -80,10 +93,14 @@ struct RenameQueueView: View {
                     }
                 }
             )
-            .onDrop(of: [UTType.fileURL.identifier], isTargeted: $isDropTarget) { providers in
-                viewModel.handleDrop(providers: providers)
-                return true
-            }
+            .dropDestination(
+                for: URL.self,
+                action: { urls, _ in
+                    Task { await viewModel.enqueueDroppedFiles(urls) }
+                    return true
+                },
+                isTargeted: { isDropTarget = $0 }
+            )
     }
 
     private func lozengeRow(for line: RenameQueueLine) -> some View {

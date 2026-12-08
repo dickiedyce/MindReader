@@ -1,6 +1,7 @@
 import AppKit
 import Foundation
 import Combine
+import HouseStyle
 
 @MainActor
 final class MenuBarViewModel: ObservableObject {
@@ -84,6 +85,20 @@ final class MenuBarViewModel: ObservableObject {
 
     func openPreferences() {
         PreferencesWindowController.shared.show(appSettingsStore: appSettingsStore, aiModelStore: aiModelStore)
+    }
+
+    func openAbout() {
+        let info = AppAboutInfo(
+            name: "MindReader",
+            description: "A menu bar app for intelligent file renaming — reads your files and proposes meaningful, searchable names.",
+            credits: [
+                .init(label: "AI Model", value: "Ollama (local, optional)"),
+                .init(label: "OCR", value: "Apple Vision"),
+                .init(label: "Design system", value: "HouseStyle"),
+                .init(label: "Shortcuts", value: "KeyboardShortcuts"),
+            ]
+        )
+        AboutWindowController.shared.show(info: info)
     }
 
     func openRenameQueueWindow() {

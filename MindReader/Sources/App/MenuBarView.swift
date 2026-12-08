@@ -47,6 +47,10 @@ struct MenuBarView: View {
                 viewModel.openRenameQueueWindow()
             }
 
+            Button("About MindReader") {
+                viewModel.openAbout()
+            }
+
             Button("Settings…") {
                 viewModel.openPreferences()
             }

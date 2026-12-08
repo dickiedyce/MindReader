@@ -16,8 +16,8 @@ settings:
     INFOPLIST_KEY_CFBundleDisplayName: MindReader
     INFOPLIST_KEY_NSAppleEventsUsageDescription: MindReader needs Apple Events access to read Finder selection when enabled.
     INFOPLIST_KEY_NSSystemAdministrationUsageDescription: MindReader may require system integration permissions for advanced file workflows.
-    MARKETING_VERSION: 0.2.1
-    CURRENT_PROJECT_VERSION: 3
+    MARKETING_VERSION: 0.2.2
+    CURRENT_PROJECT_VERSION: 4
 packages:
   KeyboardShortcuts:
     url: https://github.com/sindresorhus/KeyboardShortcuts

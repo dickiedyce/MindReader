@@ -10,20 +10,21 @@ configFiles:
   Release: MindReader/Config/Release.xcconfig
 settings:
   base:
-    SWIFT_VERSION: 5.10
+    SWIFT_VERSION: 6
     MACOSX_DEPLOYMENT_TARGET: 13.0
     GENERATE_INFOPLIST_FILE: YES
     INFOPLIST_KEY_CFBundleDisplayName: MindReader
     INFOPLIST_KEY_NSAppleEventsUsageDescription: MindReader needs Apple Events access to read Finder selection when enabled.
     INFOPLIST_KEY_NSSystemAdministrationUsageDescription: MindReader may require system integration permissions for advanced file workflows.
-    MARKETING_VERSION: 0.2.0
-    CURRENT_PROJECT_VERSION: 2
+    MARKETING_VERSION: 0.2.1
+    CURRENT_PROJECT_VERSION: 3
 packages:
   KeyboardShortcuts:
     url: https://github.com/sindresorhus/KeyboardShortcuts
     from: 2.3.0
   HouseStyle:
-    path: ../HouseStyle
+    url: https://github.com/dickiedyce/HouseStyle
+    from: 0.1.0
 targets:
   MindReader:
     type: application

@@ -89,9 +89,27 @@ final class OllamaServiceTests: XCTestCase {
         {"status":"success"}
         """
         let service = OllamaService(session: StubURLSession(responseBody: ndjson))
-        var received: [Double] = []
-        try await service.downloadModel(id: "llama3.2:latest") { received.append($0) }
-        XCTAssertEqual(received, [0.5, 1.0])
+        let collector = ProgressCollector()
+        try await service.downloadModel(id: "llama3.2:latest") { collector.append($0) }
+        XCTAssertEqual(collector.values, [0.5, 1.0])
+    }
+}
+
+/// Thread-safe collector for progress values reported from a @Sendable handler.
+private final class ProgressCollector: @unchecked Sendable {
+    private let lock = NSLock()
+    private var storage: [Double] = []
+
+    func append(_ value: Double) {
+        lock.lock()
+        defer { lock.unlock() }
+        storage.append(value)
+    }
+
+    var values: [Double] {
+        lock.lock()
+        defer { lock.unlock() }
+        return storage
     }
 }
 

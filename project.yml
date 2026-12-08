@@ -113,6 +113,9 @@ targets:
           fi
 
           /usr/bin/codesign --verify --deep --strict --verbose=2 "${APP_PATH}"
+          # Remove any existing bundle first: ditto merges into an existing
+          # directory and can leave stale files (e.g. an old Info.plist) behind.
+          /bin/rm -rf "/Applications/${WRAPPER_NAME}"
           /usr/bin/ditto "${APP_PATH}" "/Applications/${WRAPPER_NAME}"
           echo "Installed ${WRAPPER_NAME} to /Applications"
   MindReaderTests:
